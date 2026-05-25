@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海浪传播与折射模拟 - 专业版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        .container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1600px;
+        }
+        .canvas-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 15px;
+        }
+        canvas {
+            border-radius: 8px;
+            display: block;
+            cursor: crosshair;
+        }
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 340px;
+        }
+        .panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 20px;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .panel-header h3 {
+            color: #333;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-content {
+            display: block;
+        }
+        .panel-content.collapsed {
+            display: none;
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.85rem;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .value-display {
+            text-align: right;
+            color: #667eea;
+            font-weight: bold;
+            margin-top: 3px;
+            font-size: 0.8rem;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            width: auto;
+        }
+        .status {
+            text-align: center;
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            display: none;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+            display: block;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        .legend {
+            margin-top: 15px;
+        }
+        .legend h4 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 0.9rem;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .select-wrapper {
+            position: relative;
+        }
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: white;
+            cursor: pointer;
+        }
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+        .file-label {
+            display: block;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .file-label:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 0.85rem;
+        }
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        .risk-indicator {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.75rem;
+        }
+        .risk-low {
+            background: #d4edda;
+            color: #155724;
+        }
+        .risk-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .risk-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .tab-container {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .layout-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .layout-card.recommended {
+            border-left-color: #28a745;
+            background: #f0fff4;
+        }
+        .layout-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .recommended-badge {
+            background: #28a745;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+        }
+        .layout-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            font-size: 0.75rem;
+        }
+        .stat-item {
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+        .coords-display {
+            position: absolute;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+        }
+        .wave-info {
+            position: absolute;
+            background: rgba(255,255,255,0.95);
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-size: 0.8rem;
+            z-index: 100;
+            min-width: 180px;
+        }
+        .wave-info h4 {
+            margin-bottom: 8px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🌊 海浪传播与折射模拟 - 专业版</h1>
+    
+    <div class="container">
+        <div class="canvas-container" style="position: relative;">
+            <canvas id="waveCanvas" width="800" height="600"></canvas>
+            <div id="coordsDisplay" class="coords-display" style="display: none;"></div>
+            <div id="waveInfo" class="wave-info" style="display: none;"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <h3>🌊 波浪参数</h3>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div class="control-group">
+                        <label>波浪周期: <span id="periodValue">8</span> 秒</label>
+                        <input type="range" id="period" min="2" max="30" value="8" step="0.5">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>入射角度: <span id="angleValue">45</span>°</label>
+                        <input type="range" id="angle" min="0" max="90" value="45" step="1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>波浪振幅: <span id="amplitudeValue">1.0</span> m</label>
+                        <input type="range" id="amplitude" min="0.1" max="5" value="1" step="0.1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>波长: <span id="wavelengthValue">50</span> m</label>
+                        <input type="range" id="wavelength" min="20" max="200" value="50" step="5">
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="showBreaking" checked>
+                            波浪破碎
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="showShoaling" checked>
+                            浅化效应
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="showRefraction" checked onchange="toggleRefraction()">
+                            折射矢量
+                        </label>
+                    </div>
+                    
+                    <button class="btn-primary" onclick="saveParams()">💾 保存参数</button>
+                    <button class="btn-secondary" onclick="resetSimulation()">🔄 重置模拟</button>
+                    <div id="status" class="status"></div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <h3🗺️ 海底地形</h3>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div class="control-group">
+                        <label>预设地形</label>
+                        <select id="terrainPreset" onchange="loadTerrainPreset()">
+                            <option value="default">默认地形</option>
+                            <option value="flat">平坦海底</option>
+                            <option value="slope">斜坡海岸</option>
+                            <option value="channel">深水航道</option>
+                            <option value="reef">珊瑚礁区</option>
+                            <option value="harbor">天然港湾</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>导入地形数据</label>
+                        <div class="file-input-wrapper">
+                            <span class="file-label">📁 点击上传JSON地形文件</span>
+                            <input type="file" id="bathymetryFile" accept=".json" onchange="importBathymetry(event)">
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>从图片导入（灰度图）</label>
+                        <div class="file-input-wrapper">
+                            <span class="file-label">🖼️ 点击上传灰度图片</span>
+                            <input type="file" id="imageFile" accept="image/*" onchange="importImageBathymetry(event)">
+                        </div>
+                    </div>
+                    
+                    <button class="btn-secondary btn-small" onclick="saveBathymetry()">💾 保存当前地形</button>
+                    <button class="btn-secondary btn-small" onclick="generateRandomBathymetry()">🎲 随机生成地形</button>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <h3>🔬 分析工具</h3>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div class="tab-container">
+                        <button class="tab-btn active" onclick="switchTab('resonance')">共振分析</button>
+                        <button class="tab-btn" onclick="switchTab('prediction')">波高预测</button>
+                    </div>
+                    
+                    <div id="resonanceTab" class="tab-content active">
+                        <button class="btn-primary" onclick="analyzeResonance()">📊 计算共振模式</button>
+                        <div id="resonanceResult" class="result-box" style="display: none;">
+                            <div class="result-item">
+                                <span>当前周期</span>
+                                <span id="currentPeriod">-</span>
+                            </div>
+                            <div class="result-item">
+                                <span>共振风险</span>
+                                <span id="resonanceRisk">-</span>
+                            </div>
+                            <div class="result-item">
+                                <span>放大系数</span>
+                                <span id="amplificationFactor">-</span>
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <label style="font-size: 0.8rem;">固有周期模式:</label>
+                                <div id="naturalPeriods" style="font-size: 0.75rem; color: #666;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="predictionTab" class="tab-content">
+                        <p style="font-size: 0.8rem; color: #666; margin-bottom: 10px;">
+                            点击画布上任意位置预测该点的波高
+                        </p>
+                        <div id="predictionResult" class="result-box" style="display: none;">
+                            <div class="result-item">
+                                <span>位置</span>
+                                <span id="predictPosition">-</span>
+                            </div>
+                            <div class="result-item">
+                                <span>水深</span>
+                                <span id="predictDepth">-</span>
+                            </div>
+                            <div class="result-item">
+                                <span>浅化系数</span>
+                                <span id="shoalingFactor">-</span>
+                            </div>
+                            <div class="result-item">
+                                <span>破碎衰减</span>
+                                <span id="breakingReduction">-</span>
+                            </div>
+                            <div class="result-item" style="font-weight: bold; color: #e74c3c;">
+                                <span>预测波高</span>
+                                <span id="predictedHeight">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <h3>🏗️ 防波堤优化</h3>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div class="control-group">
+                        <label>优化目标</label>
+                        <select id="optimizationTarget">
+                            <option value="reduction">最大化波浪衰减</option>
+                            <option value="cost">最小化建设成本</option>
+                            <option value="balanced">综合平衡</option>
+                        </select>
+                    </div>
+                    
+                    <button class="btn-primary" onclick="optimizeBreakwaters()">⚙️ 生成优化方案</button>
+                    
+                    <div id="optimizationResults" style="margin-top: 15px;">
+                    </div>
+                    
+                    <button class="btn-secondary btn-small" style="margin-top: 10px;" onclick="applyOptimization()">✅ 应用选中方案</button>
+                    <button class="btn-secondary btn-small" onclick="clearBreakwaters()">❌ 清除防波堤</button>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <h3>📋 图例</h3>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #3498db;"></div>
+                            <span>波峰线</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f39c12;"></div>
+                            <span>波谷线</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e74c3c;"></div>
+                            <span>波浪破碎区</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #7f8c8d;"></div>
+                            <span>防波堤</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #d4ac6e;"></div>
+                            <span>海岸线</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(to right, #3498db, #e74c3c);"></div>
+                            <span>能量分布 (低→高)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(to right, #006994, #40b4df, #a0d6f0);"></div>
+                            <span>水深 (深→浅)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let params = {
+            period: 8,
+            angle: 45,
+            amplitude: 1,
+            wavelength: 50
+        };
+        
+        let time = 0;
+        let animationId;
+        let customBathymetry = null;
+        let breakwaters = [];
+        let selectedLayout = null;
+        let mousePos = null;
+        let isPredicting = false;
+        let optimizationResults = null;
+        let showRefractionVectors = true;
+        
+        const depthMap = [];
+        const GRID_SIZE = 10;
+        const COLS = Math.floor(canvas.width / GRID_SIZE);
+        const ROWS = Math.floor(canvas.height / GRID_SIZE);
+        
+        function generateDepthMap(type = 'default') {
+            for (let i = 0; i < ROWS; i++) {
+                depthMap[i] = [];
+                for (let j = 0; j < COLS; j++) {
+                    const x = j * GRID_SIZE;
+                    const y = i * GRID_SIZE;
+                    let depth;
+                    
+                    switch(type) {
+                        case 'flat':
+                            depth = 40;
+                            break;
+                        case 'slope':
+                            depth = 10 + (y / canvas.height) * 70;
+                            break;
+                        case 'channel':
+                            const channelDist = Math.abs(x - canvas.width * 0.7);
+                            depth = 30 + (y / canvas.height) * 40;
+                            if (channelDist < 50) {
+                                depth += 30 * (1 - channelDist / 50);
+                            }
+                            break;
+                        case 'reef':
+                            depth = 15 + (y / canvas.height) * 30;
+                            const reefX = Math.sin(x * 0.05) * 20 + Math.sin(x * 0.02) * 30;
+                            const reefY = Math.sin(y * 0.05) * 15;
+                            depth += reefX + reefY;
+                            depth = Math.max(5, depth);
+                            break;
+                        case 'harbor':
+                            const harborCenterX = canvas.width * 0.7;
+                            const harborCenterY = canvas.height * 0.55;
+                            const distToHarbor = Math.sqrt(Math.pow(x - harborCenterX, 2) + Math.pow(y - harborCenterY, 2));
+                            depth = 20 + (y / canvas.height) * 50;
+                            if (distToHarbor < 120) {
+                                depth = 8 + (distToHarbor / 120) * 15;
+                            }
+                            break;
+                        default:
+                            const baseDepth = 20 + (y / canvas.height) * 60;
+                            const defHarborX = canvas.width * 0.7;
+                            const defHarborY = canvas.height * 0.6;
+                            const defDistToHarbor = Math.sqrt(Math.pow(x - defHarborX, 2) + Math.pow(y - defHarborY, 2));
+                            depth = baseDepth;
+                            if (defDistToHarbor < 100) {
+                                depth = 5 + (defDistToHarbor / 100) * 15;
+                            }
+                    }
+                    
+                    if (y > canvas.height * 0.85) {
+                        depth = Math.max(0, depth - (y - canvas.height * 0.85) * 2);
+                    }
+                    
+                    depthMap[i][j] = depth;
+                }
+            }
+        }
+        
+        function getDepth(x, y) {
+            if (customBathymetry) {
+                const i = Math.floor(y / GRID_SIZE);
+                const j = Math.floor(x / GRID_SIZE);
+                if (i >= 0 && i < customBathymetry.length && j >= 0 && j < customBathymetry[0].length) {
+                    return customBathymetry[i][j];
+                }
+            }
+            const i = Math.floor(y / GRID_SIZE);
+            const j = Math.floor(x / GRID_SIZE);
+            if (i >= 0 && i < ROWS && j >= 0 && j < COLS) {
+                return depthMap[i][j];
+            }
+            return 100;
+        }
+        
+        function calculateWaveSpeed(depth) {
+            const g = 9.81;
+            const d = Math.max(depth, 0.1);
+            return Math.sqrt(g * d);
+        }
+        
+        function calculateRefraction(angle, depth1, depth2) {
+            const result = WavePhysics.snellRefraction(angle, depth1, depth2);
+            if (result.isTotalReflection) {
+                return 90;
+            }
+            return result.refractedAngle;
+        }
+        
+        function calculateShoalingFactor(depth, period) {
+            const g = 9.81;
+            const L0 = (g * period * period) / (2 * Math.PI);
+            let L = L0;
+            
+            for (let i = 0; i < 10; i++) {
+                const k = 2 * Math.PI / L;
+                const tanhKD = Math.tanh(k * depth);
+                const newL = (g * period * period / (2 * Math.PI)) * tanhKD;
+                if (Math.abs(newL - L) < 0.001) break;
+                L = newL;
+            }
+            
+            const k = 2 * Math.PI / L;
+            const C = L / period;
+            const n = 0.5 * (1 + (2 * k * depth) / Math.sinh(2 * k * depth));
+            const Cg = C * n;
+            const Cg0 = L0 / (2 * period);
+            
+            return Math.sqrt(Cg0 / Cg);
+        }
+        
+        function calculateWaveHeight(x, y, t) {
+            const g = 9.81;
+            const k = 2 * Math.PI / params.wavelength;
+            const omega = 2 * Math.PI / params.period;
+            
+            const depth = getDepth(x, y);
+            const localAngle = calculateRefraction(params.angle, 50, depth);
+            const localAngleRad = localAngle * Math.PI / 180;
+            
+            const kx = k * Math.cos(localAngleRad);
+            const ky = k * Math.sin(localAngleRad);
+            
+            let phase = kx * x + ky * y - omega * t;
+            
+            let amplitude = params.amplitude;
+            
+            const showShoaling = document.getElementById('showShoaling').checked;
+            if (showShoaling) {
+                amplitude *= calculateShoalingFactor(depth, params.period);
+            }
+            
+            const shoreX = 560;
+            const distToShore = Math.max(0, shoreX - x);
+            if (distToShore < 200 && x < shoreX) {
+                const reflectPhase = k * (shoreX - x) * Math.cos(localAngleRad);
+                const reflectWave = amplitude * 0.5 * Math.sin(phase + 2 * reflectPhase);
+                return amplitude * Math.sin(phase) + reflectWave;
+            }
+            
+            return amplitude * Math.sin(phase);
+        }
+        
+        function isWaveBreaking(x, y) {
+            const showBreaking = document.getElementById('showBreaking').checked;
+            if (!showBreaking) return false;
+            
+            const depth = getDepth(x, y);
+            const waveHeight = Math.abs(calculateWaveHeight(x, y, time));
+            return depth < 1.28 * waveHeight;
+        }
+        
+        function calculateEnergy(x, y, t) {
+            const height = calculateWaveHeight(x, y, t);
+            const depth = getDepth(x, y);
+            const speed = calculateWaveSpeed(depth);
+            
+            const baseEnergy = height * height * speed;
+            
+            const harborX = canvas.width * 0.7;
+            const harborY = canvas.height * 0.6;
+            const distToHarbor = Math.sqrt(Math.pow(x - harborX, 2) + Math.pow(y - harborY, 2));
+            
+            let diffractionFactor = 1;
+            if (distToHarbor < 150 && x > harborX - 50) {
+                diffractionFactor = 0.3 + 0.7 * (distToHarbor / 150);
+            }
+            
+            for (const bw of breakwaters) {
+                const distToBW = distanceToSegment(x, y, bw.x1, bw.y1, bw.x2, bw.y2);
+                if (distToBW < 30) {
+                    diffractionFactor *= 0.4;
+                }
+            }
+            
+            return baseEnergy * diffractionFactor;
+        }
+        
+        function distanceToSegment(px, py, x1, y1, x2, y2) {
+            const A = px - x1;
+            const B = py - y1;
+            const C = x2 - x1;
+            const D = y2 - y1;
+            const dot = A * C + B * D;
+            const lenSq = C * C + D * D;
+            let param = -1;
+            if (lenSq !== 0) param = dot / lenSq;
+            let xx, yy;
+            if (param < 0) {
+                xx = x1;
+                yy = y1;
+            } else if (param > 1) {
+                xx = x2;
+                yy = y2;
+            } else {
+                xx = x1 + param * C;
+                yy = y1 + param * D;
+            }
+            const dx = px - xx;
+            const dy = py - yy;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+        
+        function drawBackground() {
+            for (let i = 0; i < ROWS; i++) {
+                for (let j = 0; j < COLS; j++) {
+                    const x = j * GRID_SIZE;
+                    const y = i * GRID_SIZE;
+                    const depth = getDepth(x, y);
+                    const normalizedDepth = Math.min(depth / 80, 1);
+                    
+                    const r = Math.floor(52 + (1 - normalizedDepth) * 50);
+                    const g = Math.floor(152 + (1 - normalizedDepth) * 30);
+                    const b = Math.floor(219 + normalizedDepth * 36);
+                    
+                    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                    ctx.fillRect(x, y, GRID_SIZE, GRID_SIZE);
+                }
+            }
+        }
+        
+        function drawDepthContours() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1;
+            
+            for (let targetDepth = 10; targetDepth <= 70; targetDepth += 10) {
+                ctx.beginPath();
+                let started = false;
+                
+                for (let j = 0; j < COLS; j++) {
+                    for (let i = 0; i < ROWS; i++) {
+                        const depth = getDepth(j * GRID_SIZE, i * GRID_SIZE);
+                        if (Math.abs(depth - targetDepth) < 3) {
+                            const x = j * GRID_SIZE;
+                            const y = i * GRID_SIZE;
+                            if (!started) {
+                                ctx.moveTo(x, y);
+                                started = true;
+                            } else {
+                                ctx.lineTo(x, y);
+                            }
+                        }
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+        
+        function drawEnergyDistribution() {
+            for (let y = 0; y < canvas.height; y += 4) {
+                for (let x = 0; x < canvas.width; x += 4) {
+                    const energy = calculateEnergy(x, y, time);
+                    const normalizedEnergy = Math.min(Math.abs(energy) / 80, 1);
+                    
+                    const r = Math.floor(52 + normalizedEnergy * 180);
+                    const g = Math.floor(152 - normalizedEnergy * 80);
+                    const b = Math.floor(219 - normalizedEnergy * 100);
+                    
+                    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.3 + normalizedEnergy * 0.3})`;
+                    ctx.fillRect(x, y, 4, 4);
+                }
+            }
+        }
+        
+        function drawBreakingZones() {
+            ctx.fillStyle = 'rgba(231, 76, 60, 0.4)';
+            for (let y = 0; y < canvas.height; y += 6) {
+                for (let x = 0; x < canvas.width; x += 6) {
+                    if (isWaveBreaking(x, y)) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+        
+        function drawCoastline() {
+            ctx.fillStyle = '#d4ac6e';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.85);
+            
+            for (let x = 0; x <= canvas.width; x += 15) {
+                const y = canvas.height * 0.85 + Math.sin(x * 0.02) * 8 + Math.sin(x * 0.05) * 4;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.fillStyle = '#8b7355';
+            ctx.fillRect(0, canvas.height * 0.9, canvas.width, canvas.height * 0.1);
+        }
+        
+        function drawBreakwaters() {
+            ctx.strokeStyle = '#7f8c8d';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            
+            breakwaters.forEach(bw => {
+                ctx.beginPath();
+                ctx.moveTo(bw.x1, bw.y1);
+                ctx.lineTo(bw.x2, bw.y2);
+                ctx.stroke();
+            });
+            
+            ctx.strokeStyle = '#5d6d7e';
+            ctx.lineWidth = 2;
+            breakwaters.forEach(bw => {
+                ctx.beginPath();
+                ctx.moveTo(bw.x1, bw.y1);
+                ctx.lineTo(bw.x2, bw.y2);
+                ctx.stroke();
+            });
+        }
+        
+        function drawWaveFronts() {
+            ctx.strokeStyle = 'rgba(52, 152, 219, 0.7)';
+            ctx.lineWidth = 2;
+            
+            for (let y = 0; y < canvas.height; y += 8) {
+                ctx.beginPath();
+                let started = false;
+                let lastValidX = -1;
+                for (let x = 0; x < canvas.width; x += 4) {
+                    const breaking = isWaveBreaking(x, y);
+                    const height = calculateWaveHeight(x, y, time);
+                    
+                    if (!breaking && height > params.amplitude * 0.8) {
+                        if (!started) {
+                            ctx.moveTo(x, y);
+                            started = true;
+                        } else if (lastValidX >= 0 && x - lastValidX <= 12) {
+                            ctx.lineTo(x, y);
+                        } else {
+                            ctx.moveTo(x, y);
+                        }
+                        lastValidX = x;
+                    }
+                }
+                ctx.stroke();
+            }
+            
+            ctx.strokeStyle = 'rgba(243, 156, 18, 0.5)';
+            ctx.lineWidth = 1;
+            for (let y = 0; y < canvas.height; y += 8) {
+                ctx.beginPath();
+                let started = false;
+                let lastValidX = -1;
+                for (let x = 0; x < canvas.width; x += 4) {
+                    const breaking = isWaveBreaking(x, y);
+                    const height = calculateWaveHeight(x, y, time);
+                    
+                    if (!breaking && height < -params.amplitude * 0.8) {
+                        if (!started) {
+                            ctx.moveTo(x, y);
+                            started = true;
+                        } else if (lastValidX >= 0 && x - lastValidX <= 12) {
+                            ctx.lineTo(x, y);
+                        } else {
+                            ctx.moveTo(x, y);
+                        }
+                        lastValidX = x;
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+        
+        function drawRefractionVectors() {
+            if (!showRefractionVectors) return;
+            
+            const samplePoints = [
+                { x: 100, y: 100 }, { x: 100, y: 300 }, { x: 100, y: 500 },
+                { x: 300, y: 150 }, { x: 300, y: 350 }, { x: 300, y: 550 },
+                { x: 450, y: 200 }, { x: 450, y: 400 }, { x: 450, y: 550 }
+            ];
+            
+            samplePoints.forEach(point => {
+                const depth = getDepth(point.x, point.y);
+                const localAngle = calculateRefraction(params.angle, 100, depth);
+                const angleRad = localAngle * Math.PI / 180;
+                
+                const length = 30;
+                const endX = point.x + Math.cos(angleRad) * length;
+                const endY = point.y + Math.sin(angleRad) * length;
+                
+                ctx.strokeStyle = 'rgba(46, 204, 113, 0.8)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(point.x, point.y);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+                
+                const headLength = 8;
+                const headAngle = Math.PI / 6;
+                ctx.beginPath();
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(
+                    endX - headLength * Math.cos(angleRad - headAngle),
+                    endY - headLength * Math.sin(angleRad - headAngle)
+                );
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(
+                    endX - headLength * Math.cos(angleRad + headAngle),
+                    endY - headLength * Math.sin(angleRad + headAngle)
+                );
+                ctx.stroke();
+                
+                ctx.fillStyle = 'rgba(46, 204, 113, 0.9)';
+                ctx.font = '10px Arial';
+                ctx.fillText(`${localAngle.toFixed(1)}°`, point.x + 5, point.y - 5);
+            });
+        }
+        
+        function animate() {
+            time += 0.03;
+            
+            drawBackground();
+            drawDepthContours();
+            drawEnergyDistribution();
+            drawBreakingZones();
+            drawCoastline();
+            drawBreakwaters();
+            drawWaveFronts();
+            drawRefractionVectors();
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        function updateParamDisplays() {
+            document.getElementById('periodValue').textContent = params.period;
+            document.getElementById('angleValue').textContent = params.angle;
+            document.getElementById('amplitudeValue').textContent = params.amplitude.toFixed(1);
+            document.getElementById('wavelengthValue').textContent = params.wavelength;
+        }
+        
+        function togglePanel(header) {
+            const content = header.nextElementSibling;
+            content.classList.toggle('collapsed');
+            const arrow = header.querySelector('span');
+            arrow.textContent = content.classList.contains('collapsed') ? '▶' : '▼';
+        }
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            isPredicting = tabName === 'prediction';
+        }
+        
+        async function saveParams() {
+            try {
+                const response = await fetch('/api/params', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+                showStatus('✓ 参数保存成功！', 'success');
+            } catch (error) {
+                showStatus('✗ 保存失败', 'error');
+            }
+        }
+        
+        function resetSimulation() {
+            time = 0;
+            params = { period: 8, angle: 45, amplitude: 1, wavelength: 50 };
+            
+            document.getElementById('period').value = 8;
+            document.getElementById('angle').value = 45;
+            document.getElementById('amplitude').value = 1;
+            document.getElementById('wavelength').value = 50;
+            
+            customBathymetry = null;
+            breakwaters = [];
+            generateDepthMap('default');
+            
+            updateParamDisplays();
+            showStatus('✓ 已重置', 'success');
+        }
+        
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status ' + type;
+            setTimeout(() => statusEl.style.display = 'none', 3000);
+        }
+        
+        function loadTerrainPreset() {
+            const preset = document.getElementById('terrainPreset').value;
+            customBathymetry = null;
+            generateDepthMap(preset);
+            showStatus('✓ 已加载地形: ' + preset, 'success');
+        }
+        
+        function importBathymetry(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const rawData = e.target.result;
+                    let parsedData;
+                    
+                    try {
+                        parsedData = JSON.parse(rawData);
+                    } catch (jsonErr) {
+                        parsedData = parseTextGrid(rawData);
+                    }
+                    
+                    const result = parseBathymetryData(parsedData);
+                    
+                    if (result.success) {
+                        customBathymetry = result.data;
+                        showStatus(`✓ 地形数据导入成功 (${result.rows}×${result.cols}网格)`, 'success');
+                    } else {
+                        showStatus('✗ ' + result.error, 'error');
+                    }
+                } catch (err) {
+                    showStatus('✗ 文件解析失败: ' + err.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function parseTextGrid(text) {
+            const lines = text.trim().split(/\r?\n/);
+            const grid = [];
+            
+            for (const line of lines) {
+                const values = line.trim().split(/[\s,;\t]+/).map(v => parseFloat(v));
+                if (values.every(v => !isNaN(v))) {
+                    grid.push(values);
+                }
+            }
+            
+            return grid.length > 0 ? grid : null;
+        }
+        
+        function parseBathymetryData(data) {
+            if (!data) {
+                return { success: false, error: '数据为空' };
+            }
+            
+            if (Array.isArray(data) && data.length > 0) {
+                if (Array.isArray(data[0])) {
+                    return { success: true, data: data, rows: data.length, cols: data[0].length };
+                } else if (typeof data[0] === 'object' && 'depth' in data[0]) {
+                    return parsePointCloud(data);
+                } else if (typeof data[0] === 'number') {
+                    return parseFlatArray(data);
+                }
+            }
+            
+            if (typeof data === 'object' && 'data' in data) {
+                return parseBathymetryData(data.data);
+            }
+            
+            if (typeof data === 'object' && 'bathymetry' in data) {
+                return parseBathymetryData(data.bathymetry);
+            }
+            
+            return { success: false, error: '不支持的数据格式' };
+        }
+        
+        function parseFlatArray(data) {
+            const totalPoints = data.length;
+            const aspectRatio = COLS / ROWS;
+            const cols = Math.round(Math.sqrt(totalPoints * aspectRatio));
+            const rows = Math.round(totalPoints / cols);
+            
+            const grid = [];
+            for (let i = 0; i < rows; i++) {
+                grid[i] = [];
+                for (let j = 0; j < cols; j++) {
+                    const idx = i * cols + j;
+                    grid[i][j] = idx < data.length ? Math.max(0.5, data[idx]) : 10;
+                }
+            }
+            
+            return { success: true, data: resizeGrid(grid, ROWS, COLS), rows: ROWS, cols: COLS };
+        }
+        
+        function parsePointCloud(data) {
+            let xCoords = data.map(p => p.x || 0);
+            let yCoords = data.map(p => p.y || p.depth || 0);
+            let depths = data.map(p => p.depth || p.z || 10);
+            
+            const minX = Math.min(...xCoords);
+            const maxX = Math.max(...xCoords);
+            const minY = Math.min(...yCoords);
+            const maxY = Math.max(...yCoords);
+            
+            const grid = [];
+            for (let i = 0; i < ROWS; i++) {
+                grid[i] = [];
+                for (let j = 0; j < COLS; j++) {
+                    const x = minX + (j / COLS) * (maxX - minX);
+                    const y = minY + (i / ROWS) * (maxY - minY);
+                    
+                    let minDist = Infinity;
+                    let nearestDepth = 10;
+                    
+                    for (let k = 0; k < data.length; k++) {
+                        const px = xCoords[k];
+                        const py = yCoords[k];
+                        const dist = Math.sqrt((x - px) ** 2 + (y - py) ** 2);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            nearestDepth = depths[k];
+                        }
+                    }
+                    
+                    grid[i][j] = Math.max(0.5, nearestDepth);
+                }
+            }
+            
+            return { success: true, data: grid, rows: ROWS, cols: COLS };
+        }
+        
+        function resizeGrid(grid, targetRows, targetCols) {
+            const srcRows = grid.length;
+            const srcCols = grid[0].length;
+            const result = [];
+            
+            for (let i = 0; i < targetRows; i++) {
+                result[i] = [];
+                const srcI = Math.min(Math.floor((i / targetRows) * srcRows), srcRows - 1);
+                
+                for (let j = 0; j < targetCols; j++) {
+                    const srcJ = Math.min(Math.floor((j / targetCols) * srcCols), srcCols - 1);
+                    result[i][j] = Math.max(0.5, grid[srcI][srcJ]);
+                }
+            }
+            
+            return result;
+        }
+        
+        function importImageBathymetry(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const img = new Image();
+            img.onload = function() {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = COLS;
+                tempCanvas.height = ROWS;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(img, 0, 0, COLS, ROWS);
+                
+                const imageData = tempCtx.getImageData(0, 0, COLS, ROWS);
+                customBathymetry = [];
+                
+                for (let i = 0; i < ROWS; i++) {
+                    customBathymetry[i] = [];
+                    for (let j = 0; j < COLS; j++) {
+                        const idx = (i * COLS + j) * 4;
+                        const brightness = (imageData.data[idx] + imageData.data[idx + 1] + imageData.data[idx + 2]) / 3;
+                        customBathymetry[i][j] = 5 + (brightness / 255) * 75;
+                    }
+                }
+                
+                showStatus('✓ 图片地形导入成功', 'success');
+            };
+            img.src = URL.createObjectURL(file);
+        }
+        
+        function saveBathymetry() {
+            const dataStr = JSON.stringify(customBathymetry || depthMap);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bathymetry.json';
+            a.click();
+            showStatus('✓ 地形已导出', 'success');
+        }
+        
+        function generateRandomBathymetry() {
+            customBathymetry = [];
+            for (let i = 0; i < ROWS; i++) {
+                customBathymetry[i] = [];
+                for (let j = 0; j < COLS; j++) {
+                    const baseDepth = 20 + (i / ROWS) * 50;
+                    const noise = Math.sin(i * 0.1) * 10 + Math.cos(j * 0.1) * 8 + Math.random() * 5;
+                    customBathymetry[i][j] = Math.max(5, baseDepth + noise);
+                }
+            }
+            showStatus('✓ 随机地形已生成', 'success');
+        }
+        
+        async function analyzeResonance() {
+            try {
+                const response = await fetch('/api/resonance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+                const result = await response.json();
+                
+                document.getElementById('currentPeriod').textContent = result.currentPeriod + ' s';
+                
+                let riskLabel, riskColor;
+                switch(result.resonanceRisk) {
+                    case 'high':
+                        riskLabel = '🔴 高共振风险';
+                        riskColor = '#e74c3c';
+                        break;
+                    case 'medium':
+                        riskLabel = '🟡 中共振风险';
+                        riskColor = '#f39c12';
+                        break;
+                    default:
+                        riskLabel = '🟢 低共振风险';
+                        riskColor = '#27ae60';
+                }
+                document.getElementById('resonanceRisk').innerHTML = riskLabel;
+                document.getElementById('resonanceRisk').style.color = riskColor;
+                
+                document.getElementById('amplificationFactor').textContent = result.amplificationFactor.toFixed(2) + 'x';
+                
+                document.getElementById('naturalPeriods').innerHTML = 
+                    result.naturalPeriods.map(p => 
+                        `<div style="padding: 3px 0; border-bottom: 1px solid #eee;">
+                            <strong>模式${p.mode}</strong>: T=${p.period}s (f=${p.frequency}Hz)
+                        </div>`
+                    ).join('');
+                
+                document.getElementById('resonanceResult').style.display = 'block';
+                
+                if (result.resonanceRisk === 'high') {
+                    showStatus('⚠️ 警告: 当前波浪周期接近港口固有周期，可能发生共振!', 'warning');
+                } else if (result.resonanceRisk === 'medium') {
+                    showStatus('⚠️ 注意: 当前波浪周期存在共振可能性', 'warning');
+                }
+            } catch (error) {
+                showStatus('✗ 共振分析失败', 'error');
+            }
+        }
+        
+        async function predictWaveAt(x, y) {
+            try {
+                const response = await fetch('/api/predict-wave', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ params, x, y })
+                });
+                const result = await response.json();
+                
+                document.getElementById('predictPosition').textContent = `(${Math.round(x)}, ${Math.round(y)})`;
+                document.getElementById('predictDepth').textContent = result.depth + ' m';
+                document.getElementById('shoalingFactor').textContent = result.shoalingFactor;
+                document.getElementById('breakingReduction').textContent = result.breakingReduction;
+                document.getElementById('predictedHeight').textContent = result.predictedHeight + ' m';
+                
+                document.getElementById('predictionResult').style.display = 'block';
+                
+                const waveInfo = document.getElementById('waveInfo');
+                const wavelength = calculateWavelength(parseFloat(result.depth), params.period);
+                waveInfo.innerHTML = `
+                    <h4>📍 波浪参数预测</h4>
+                    <div style="margin-bottom: 5px;">水深: ${result.depth}m</div>
+                    <div style="margin-bottom: 5px;">波长: ${wavelength.toFixed(1)}m</div>
+                    <div style="margin-bottom: 5px;">浅化系数: ${result.shoalingFactor}</div>
+                    <div style="margin-bottom: 5px;">预测波高: <strong style="color: #e74c3c;">${result.predictedHeight}m</strong></div>
+                    <div style="padding: 4px 8px; border-radius: 4px; background: ${result.isBreaking ? '#ffebee' : '#e8f5e9'}; color: ${result.isBreaking ? '#c62828' : '#2e7d32'};">
+                        ${result.isBreaking ? '⚠️ 波浪破碎区' : '✓ 非破碎区'}
+                    </div>
+                `;
+                waveInfo.style.display = 'block';
+                waveInfo.style.left = (Math.min(x + 20, canvas.width - 200)) + 'px';
+                waveInfo.style.top = (Math.min(y + 20, canvas.height - 120)) + 'px';
+                
+            } catch (error) {
+                console.error('预测失败:', error);
+            }
+        }
+        
+        function calculateWavelength(depth, period) {
+            const g = 9.81;
+            const L0 = (g * period * period) / (2 * Math.PI);
+            let L = L0;
+            for (let i = 0; i < 15; i++) {
+                const k = 2 * Math.PI / L;
+                const tanhKD = Math.tanh(k * depth);
+                const newL = (g * period * period / (2 * Math.PI)) * tanhKD;
+                if (Math.abs(newL - L) < 0.001) break;
+                L = newL;
+            }
+            return L;
+        }
+        
+        function toggleRefraction() {
+            showRefractionVectors = document.getElementById('showRefraction').checked;
+        }
+        
+        async function optimizeBreakwaters() {
+            try {
+                const response = await fetch('/api/optimize-breakwaters', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+                const result = await response.json();
+                
+                optimizationResults = result;
+                
+                let html = '';
+                
+                html += `
+                    <div class="layout-card recommended" data-id="${result.recommended.id}" onclick="selectLayout(${result.recommended.id})">
+                        <div class="layout-title">
+                            <span>🏆 ${result.recommended.name}</span>
+                            <span class="recommended-badge">推荐</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: #666; margin-bottom: 10px;">${result.recommended.description}</div>
+                        <div class="layout-stats">
+                            <div class="stat-item">
+                                <div class="stat-value" style="color: #e74c3c;">${result.recommended.waveReduction}%</div>
+                                <div>波浪衰减</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" style="color: #3498db;">¥${(result.recommended.cost / 10000).toFixed(0)}万</div>
+                                <div>建设成本</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" style="color: #27ae60;">${(result.recommended.effectiveness * 100).toFixed(0)}%</div>
+                                <div>综合效果</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${result.recommended.coverage}</div>
+                                <div>掩护范围</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ddd;">
+                            <div style="font-size: 0.75rem; color: #888; display: flex; justify-content: space-between;">
+                                <span>反射衰减: ${result.recommended.metrics.reflectionReduction}%</span>
+                                <span>绕射控制: ${result.recommended.metrics.diffractionControl}%</span>
+                                <span>稳定性: ${result.recommended.metrics.stability}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                result.alternatives.forEach(layout => {
+                    html += `
+                        <div class="layout-card" data-id="${layout.id}" onclick="selectLayout(${layout.id})">
+                            <div class="layout-title">
+                                <span>${layout.name}</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #666; margin-bottom: 10px;">${layout.description}</div>
+                            <div class="layout-stats">
+                                <div class="stat-item">
+                                    <div class="stat-value">${layout.waveReduction}%</div>
+                                    <div>波浪衰减</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">¥${(layout.cost / 10000).toFixed(0)}万</div>
+                                    <div>建设成本</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${(layout.effectiveness * 100).toFixed(0)}%</div>
+                                    <div>综合效果</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${layout.coverage}</div>
+                                    <div>掩护范围</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('optimizationResults').innerHTML = html;
+                selectedLayout = result.recommended;
+                showStatus('✓ 已生成5种防波堤优化方案', 'success');
+                
+            } catch (error) {
+                showStatus('✗ 优化失败', 'error');
+            }
+        }
+        
+        function selectLayout(id) {
+            if (optimizationResults) {
+                const allLayouts = [optimizationResults.recommended, ...optimizationResults.alternatives];
+                selectedLayout = allLayouts.find(l => l.id === id);
+            }
+            document.querySelectorAll('.layout-card').forEach(card => {
+                card.style.borderLeftColor = '#667eea';
+                card.style.background = '#f8f9fa';
+            });
+            event.currentTarget.style.borderLeftColor = '#28a745';
+            event.currentTarget.style.background = '#f0fff4';
+        }
+        
+        function applyOptimization() {
+            if (selectedLayout && selectedLayout.breakwaters) {
+                breakwaters = selectedLayout.breakwaters;
+                showStatus('✓ 已应用防波堤方案', 'success');
+            }
+        }
+        
+        function clearBreakwaters() {
+            breakwaters = [];
+            showStatus('✓ 已清除防波堤', 'success');
+        }
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mousePos = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+            
+            const coordsDisplay = document.getElementById('coordsDisplay');
+            coordsDisplay.style.display = 'block';
+            coordsDisplay.style.left = (e.clientX - rect.left + 15) + 'px';
+            coordsDisplay.style.top = (e.clientY - rect.top + 15) + 'px';
+            
+            const depth = getDepth(mousePos.x, mousePos.y).toFixed(1);
+            coordsDisplay.textContent = `(${Math.round(mousePos.x)}, ${Math.round(mousePos.y)}) 水深: ${depth}m`;
+            
+            if (!isPredicting) {
+                document.getElementById('waveInfo').style.display = 'none';
+            }
+        });
+        
+        canvas.addEventListener('click', (e) => {
+            if (isPredicting) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                predictWaveAt(x, y);
+            }
+        });
+        
+        canvas.addEventListener('mouseleave', () => {
+            document.getElementById('coordsDisplay').style.display = 'none';
+            document.getElementById('waveInfo').style.display = 'none';
+        });
+        
+        document.getElementById('period').addEventListener('input', (e) => {
+            params.period = parseFloat(e.target.value);
+            updateParamDisplays();
+        });
+        
+        document.getElementById('angle').addEventListener('input', (e) => {
+            params.angle = parseFloat(e.target.value);
+            updateParamDisplays();
+        });
+        
+        document.getElementById('amplitude').addEventListener('input', (e) => {
+            params.amplitude = parseFloat(e.target.value);
+            updateParamDisplays();
+        });
+        
+        document.getElementById('wavelength').addEventListener('input', (e) => {
+            params.wavelength = parseFloat(e.target.value);
+            updateParamDisplays();
+        });
+        
+        async function loadParams() {
+            try {
+                const response = await fetch('/api/params');
+                const savedParams = await response.json();
+                params = { ...params, ...savedParams };
+                
+                document.getElementById('period').value = params.period;
+                document.getElementById('angle').value = params.angle;
+                document.getElementById('amplitude').value = params.amplitude;
+                document.getElementById('wavelength').value = params.wavelength;
+                
+                updateParamDisplays();
+            } catch (error) {
+                console.log('使用默认参数');
+            }
+        }
+        
+        async function init() {
+            generateDepthMap('default');
+            await loadParams();
+            animate();
+        }
+        
+        init();
+    </script>
+</body>
+</html>

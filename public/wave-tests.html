@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>波浪传播算法测试套件</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .controls {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        .btn-info {
+            background: #3498db;
+            color: white;
+        }
+        .test-summary {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .stat-card {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-card.total {
+            background: #f8f9fa;
+        }
+        .stat-card.passed {
+            background: #d4edda;
+        }
+        .stat-card.failed {
+            background: #f8d7da;
+        }
+        .stat-card.coverage {
+            background: #fff3cd;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .test-suites {
+            display: grid;
+            gap: 20px;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .suite-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .suite-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .suite-icon {
+            font-size: 1.5rem;
+        }
+        .suite-result {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .suite-result.pass {
+            background: #d4edda;
+            color: #155724;
+        }
+        .suite-result.fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .test-case {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            transition: all 0.3s;
+        }
+        .test-case.pass {
+            background: #f0fff4;
+            border-left-color: #28a745;
+        }
+        .test-case.fail {
+            background: #fff5f5;
+            border-left-color: #e74c3c;
+        }
+        .test-case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .test-name {
+            font-weight: 600;
+        }
+        .test-status {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        .test-status.pass {
+            background: #d4edda;
+            color: #155724;
+        }
+        .test-status.fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .test-details {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .test-expected, .test-actual {
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .visualization {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .visualization h3 {
+            margin-bottom: 15px;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .canvas-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .canvas-container {
+            text-align: center;
+        }
+        .canvas-container h4 {
+            margin-bottom: 10px;
+            color: #555;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.3s;
+            border-radius: 4px;
+        }
+        .formula {
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            margin: 10px 0;
+            border-left: 3px solid #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌊 波浪传播算法测试套件</h1>
+        
+        <div class="controls">
+        <div class="btn-group">
+            <button class="btn-primary" onclick="runAllTests()">▶ 运行所有测试</button>
+            <button class="btn-success" onclick="runSnellTests()">测试折射定律</button>
+            <button class="btn-info" onclick="runDiffractionTests()">测试绕射因子</button>
+            <button class="btn-success" onclick="runEnergyTests()">测试能量守恒</button>
+            <button class="btn-info" onclick="runShoalingTests()">测试浅化系数</button>
+            <button class="btn-success" onclick="runConvergenceTestSuite()">测试收敛性</button>
+            <button class="btn-info" onclick="runRobustnessTestSuite()">测试健壮性</button>
+        </div>
+    </div>
+        
+        <div class="test-summary">
+            <h3>📊 测试总览</h3>
+            <div class="progress-bar">
+                <div id="totalProgress" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="summary-stats">
+                <div class="stat-card total">
+                    <div class="stat-value" id="totalTests">0</div>
+                    <div class="stat-label">总测试数</div>
+                </div>
+                <div class="stat-card passed">
+                    <div class="stat-value" id="passedTests">0</div>
+                    <div class="stat-label">✅ 通过</div>
+                </div>
+                <div class="stat-card failed">
+                    <div class="stat-value" id="failedTests">0</div>
+                    <div class="stat-label">❌ 失败</div>
+                </div>
+                <div class="stat-card coverage">
+                    <div class="stat-value" id="testCoverage">0%</div>
+                    <div class="stat-label">覆盖率</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="test-suites" id="testSuites">
+            <!-- 测试结果将通过JS动态生成 -->
+        </div>
+        
+        <div class="visualization">
+            <h3>📈 算法验证可视化</h3>
+            <div class="canvas-row">
+                <div class="canvas-container">
+                    <h4>斯涅尔折射验证</h4>
+                    <canvas id="snellCanvas" width="500" height="300"></canvas>
+                </div>
+                <div class="canvas-container">
+                    <h4>波能守恒验证</h4>
+                    <canvas id="energyCanvas" width="500" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="wave-algorithms.js"></script>
+    <script src="wave-tests.js"></script>
+</body>
+</html>
